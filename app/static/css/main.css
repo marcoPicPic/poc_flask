@@ -1,0 +1,40 @@
+body {
+  background-color: #f7f8fa;
+}
+
+.kpi-card {
+  border: 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+
+.kpi-label {
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.kpi-value {
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.chart-card {
+  border: 0;
+}
+
+.chart-container {
+  position: relative;
+  height: 260px;
+}
+
+.chart-container.chart-sm {
+  height: 200px;
+}
+
+.card .display-6 {
+  font-size: 2.5rem;
+}
+
+.alert-container .alert {
+  margin-bottom: 0.5rem;
+}

@@ -1,0 +1,68 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}
+{% if editing %}Modifier{% else %}Créer{% endif %} un utilisateur · Flask MVC POC
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="mb-0">
+    {% if editing %}Modifier{% else %}Créer{% endif %} un utilisateur
+  </h1>
+  <a class="btn btn-outline-secondary" href="{{ url_for('users.list_users') }}">Retour</a>
+</div>
+<form method="post" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="row g-3">
+    <div class="col-md-6">
+      {{ form.email.label(class="form-label") }}
+      {{ form.email(class="form-control") }}
+      {% for error in form.email.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+      {% endfor %}
+    </div>
+    <div class="col-md-3">
+      {{ form.first_name.label(class="form-label") }}
+      {{ form.first_name(class="form-control") }}
+      {% for error in form.first_name.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+      {% endfor %}
+    </div>
+    <div class="col-md-3">
+      {{ form.last_name.label(class="form-label") }}
+      {{ form.last_name(class="form-control") }}
+      {% for error in form.last_name.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="row g-3 mt-1">
+    <div class="col-md-3">
+      {{ form.locale.label(class="form-label") }}
+      {{ form.locale(class="form-select") }}
+      {% for error in form.locale.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+      {% endfor %}
+    </div>
+    <div class="col-md-3 d-flex align-items-center">
+      <div class="form-check mt-4">
+        {{ form.active(class="form-check-input") }}
+        {{ form.active.label(class="form-check-label") }}
+      </div>
+    </div>
+    <div class="col-md-6">
+      {{ form.password.label(class="form-label") }}
+      {{ form.password(class="form-control") }}
+      {% if form.password.description %}
+      <small class="form-text text-muted">{{ form.password.description }}</small>
+      {% endif %}
+      {% for error in form.password.errors %}
+      <div class="invalid-feedback d-block">{{ error }}</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="mt-4">
+    {{ form.submit(class="btn btn-primary") }}
+  </div>
+</form>
+{% endblock %}

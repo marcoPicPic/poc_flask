@@ -1,0 +1,254 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Accueil · Flask MVC POC{% endblock %}
+
+{% macro format_number(value) -%}
+  {{ ("{:,.0f}".format(value or 0)).replace(",", " ") }}
+{%- endmacro %}
+
+{% block content %}
+<section class="mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h1 class="mb-2">Tableau de bord commercial</h1>
+      <p class="text-muted mb-0">
+        Vue synthétique alimentée par PostgreSQL (vue <code>v_sales_dashboard</code>) et un jeu de
+        données fictif créé via Liquibase.
+      </p>
+    </div>
+    <span class="badge rounded-pill text-bg-light">
+      Dernière mise à jour : {{ localized_now }}
+    </span>
+  </div>
+</section>
+
+{% if not sales_dashboard.ready %}
+<div class="alert alert-warning d-flex align-items-center" role="alert">
+  <div>
+    <strong>Dashboard ventes inactif.</strong>
+    Exécutez <code>make liquibase</code> pour créer les tables, la vue et le jeu de données.
+  </div>
+</div>
+{% endif %}
+
+<section class="mb-4">
+  <div class="row g-3">
+    <div class="col-md-3">
+      <div class="card kpi-card text-bg-primary h-100">
+        <div class="card-body">
+          <p class="kpi-label text-white-50 mb-1">CA clos</p>
+          <div class="kpi-value">{{ format_number(sales_dashboard.summary.total_revenue) }} €</div>
+          <small class="text-white-50">vs mois -1 : {{ sales_dashboard.summary.growth_pct }}%</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card kpi-card text-bg-success h-100">
+        <div class="card-body">
+          <p class="kpi-label text-white-50 mb-1">Pipeline</p>
+          <div class="kpi-value">{{ format_number(sales_dashboard.summary.pipeline_amount) }} €</div>
+          <small class="text-white-50">Clients actifs : {{ sales_dashboard.summary.active_customers }}</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card kpi-card shadow-sm h-100">
+        <div class="card-body">
+          <p class="kpi-label text-muted mb-1">Taux de win</p>
+          <div class="kpi-value text-primary">{{ sales_dashboard.summary.win_rate }} %</div>
+          <small class="text-muted">Basé sur les deals gagnés/perdus.</small>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card kpi-card text-bg-dark h-100">
+        <div class="card-body">
+          <p class="kpi-label text-white-50 mb-1">Ticket moyen</p>
+          <div class="kpi-value">{{ format_number(sales_dashboard.summary.avg_ticket) }} €</div>
+          <small class="text-white-50">CA moyen par deal gagné.</small>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-4">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm chart-card h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="card-title mb-0">CA &amp; pipeline mensuel</h5>
+              <p class="text-muted small mb-0">Agrégation fournie par la vue Postgres.</p>
+            </div>
+            <span class="badge text-bg-light">v_sales_dashboard</span>
+          </div>
+          <div class="chart-container">
+            <canvas id="salesTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm h-100">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="card-title mb-0">Leaderboard</h5>
+              <p class="text-muted small mb-0">CA cumulé par commercial.</p>
+            </div>
+            <span class="badge text-bg-success">Live</span>
+          </div>
+          <div class="chart-container chart-sm">
+            <canvas id="leaderboardChart"></canvas>
+          </div>
+        </div>
+        <div class="list-group list-group-flush small">
+          <div class="list-group-item bg-body-tertiary fw-semibold">Top commerciaux</div>
+          {% for rep in sales_dashboard.leaderboard %}
+          <div class="list-group-item d-flex justify-content-between align-items-start">
+            <div>
+              <div class="fw-semibold">{{ rep.rep_name }}</div>
+              <div class="text-muted">{{ rep.deals_won }} gagnés · {{ rep.pipeline_count }} en cours</div>
+            </div>
+            <div class="text-end">
+              <div class="fw-semibold">{{ format_number(rep.revenue_won) }} €</div>
+              <span class="badge text-bg-light">Conv. {{ rep.conversion }}%</span>
+            </div>
+          </div>
+          {% else %}
+          <div class="list-group-item text-muted">Aucune donnée disponible.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mt-4">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <p class="kpi-label text-muted mb-1">Utilisateurs</p>
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="display-6 text-primary mb-0">{{ stats.total }}</div>
+            <span class="badge text-bg-light">Total</span>
+          </div>
+          <p class="text-muted small mb-0">Nombre total d'utilisateurs en base.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <p class="kpi-label text-muted mb-1">Actifs</p>
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="display-6 text-success mb-0">{{ stats.actives }}</div>
+            <span class="badge text-bg-success-subtle text-success">Actifs</span>
+          </div>
+          <p class="text-muted small mb-0">Profils marqués comme actifs.</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-body">
+          <p class="kpi-label text-muted mb-1">Longueur moyenne</p>
+          <div class="d-flex align-items-center justify-content-between">
+            <div class="display-6 text-dark mb-0">{{ stats.mean_name_length }}</div>
+            <span class="badge text-bg-secondary-subtle text-secondary">Pandas</span>
+          </div>
+          <p class="text-muted small mb-0">Longueur moyenne des noms complets (pandas + numpy).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const ready = {{ sales_dashboard.ready | tojson }};
+    if (!ready) return;
+
+    const labels = {{ sales_dashboard.monthly | map(attribute='month_label') | list | tojson }};
+    const revenue = {{ sales_dashboard.monthly | map(attribute='revenue_won') | list | tojson }};
+    const pipeline = {{ sales_dashboard.monthly | map(attribute='pipeline_amount') | list | tojson }};
+    const trendCanvas = document.getElementById("salesTrendChart");
+    if (trendCanvas && labels.length) {
+      new Chart(trendCanvas, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "CA clos (€)",
+              data: revenue,
+              fill: true,
+              tension: 0.35,
+              borderColor: "#0d6efd",
+              backgroundColor: "rgba(13, 110, 253, 0.12)",
+              pointRadius: 3,
+            },
+            {
+              label: "Pipeline (€)",
+              data: pipeline,
+              tension: 0.35,
+              borderColor: "#20c997",
+              backgroundColor: "rgba(32, 201, 151, 0.1)",
+              borderDash: [6, 4],
+              pointRadius: 0,
+            },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: true },
+          },
+          scales: {
+            y: {
+              ticks: {
+                callback: (value) => value + " €",
+              },
+            },
+          },
+        },
+      });
+    }
+
+    const lbLabels = {{ sales_dashboard.leaderboard | map(attribute='rep_name') | list | tojson }};
+    const lbRevenue = {{ sales_dashboard.leaderboard | map(attribute='revenue_won') | list | tojson }};
+    const lbCanvas = document.getElementById("leaderboardChart");
+    if (lbCanvas && lbLabels.length) {
+      new Chart(lbCanvas, {
+        type: "bar",
+        data: {
+          labels: lbLabels,
+          datasets: [
+            {
+              label: "CA clos (€)",
+              data: lbRevenue,
+              backgroundColor: "#20c997",
+              borderRadius: 6,
+            },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              ticks: { callback: (value) => value + " €" },
+            },
+          },
+        },
+      });
+    }
+  });
+</script>
+{% endblock %}

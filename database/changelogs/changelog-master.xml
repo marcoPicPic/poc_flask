@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.21.xsd">
+
+    <changeSet id="001-create-users-table" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="users"/>
+            </not>
+        </preConditions>
+        <createTable tableName="users">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="email" type="VARCHAR(255)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="password" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="first_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_name" type="VARCHAR(100)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="locale" type="VARCHAR(8)" defaultValue="fr"/>
+            <column name="active" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="email_confirmed_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP" defaultValueDate="CURRENT_TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP" defaultValueDate="CURRENT_TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002a-create-sales-reps-table" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="sales_reps"/>
+            </not>
+        </preConditions>
+        <createTable tableName="sales_reps">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="first_name" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_name" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="region" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002b-create-customers-table" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="customers"/>
+            </not>
+        </preConditions>
+        <createTable tableName="customers">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="name" type="VARCHAR(160)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="segment" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="city" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sales_rep_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002c-create-deals-table" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="deals"/>
+            </not>
+        </preConditions>
+        <createTable tableName="deals">
+            <column name="id" type="SERIAL">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="customer_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sales_rep_id" type="INT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="product_line" type="VARCHAR(80)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="VARCHAR(20)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="amount" type="DECIMAL(12,2)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="closed_at" type="DATE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="002d-fk-customers-sales-reps" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_customers_sales_reps"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseTableName="customers"
+                                 baseColumnNames="sales_rep_id"
+                                 referencedTableName="sales_reps"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_customers_sales_reps"/>
+    </changeSet>
+
+    <changeSet id="002e-fk-deals-customers" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_deals_customers"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseTableName="deals"
+                                 baseColumnNames="customer_id"
+                                 referencedTableName="customers"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_deals_customers"/>
+    </changeSet>
+
+    <changeSet id="002f-fk-deals-sales-reps" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <foreignKeyConstraintExists foreignKeyName="fk_deals_sales_reps"/>
+            </not>
+        </preConditions>
+        <addForeignKeyConstraint baseTableName="deals"
+                                 baseColumnNames="sales_rep_id"
+                                 referencedTableName="sales_reps"
+                                 referencedColumnNames="id"
+                                 constraintName="fk_deals_sales_reps"/>
+    </changeSet>
+
+    <changeSet id="002g-idx-deals-status" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="idx_deals_status" tableName="deals"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="deals" indexName="idx_deals_status">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002h-idx-deals-closed-at" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <indexExists indexName="idx_deals_closed_at" tableName="deals"/>
+            </not>
+        </preConditions>
+        <createIndex tableName="deals" indexName="idx_deals_closed_at">
+            <column name="closed_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002i-seed-sales-reps" author="codex">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="sales_reps"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM sales_reps</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO sales_reps (first_name, last_name, region) VALUES
+                ('Alice', 'Durand', 'Ile-de-France'),
+                ('Bruno', 'Petit', 'Auvergne-Rhone-Alpes'),
+                ('Clara', 'Simon', 'Occitanie'),
+                ('David', 'Moreau', 'Nouvelle-Aquitaine'),
+                ('Emma', 'Lefevre', 'Hauts-de-France'),
+                ('Farid', 'Benali', 'Provence-Alpes-Cote d''Azur');
+        </sql>
+    </changeSet>
+
+    <changeSet id="002j-seed-customers" author="codex">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="customers"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM customers</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO customers (name, segment, city, sales_rep_id) VALUES
+                ('NovaTech', 'Tech', 'Paris', 1),
+                ('AgroPlus', 'Agro', 'Lyon', 2),
+                ('MedicaCare', 'Sante', 'Toulouse', 3),
+                ('BlueRetail', 'Retail', 'Bordeaux', 4),
+                ('GreenCity', 'Secteur public', 'Lille', 5),
+                ('SunLogistics', 'Transport', 'Marseille', 6),
+                ('CloudAero', 'Aeronautique', 'Paris', 1),
+                ('DataWave', 'Tech', 'Grenoble', 2),
+                ('PharmaLife', 'Sante', 'Montpellier', 3),
+                ('TerraBuild', 'Construction', 'Nantes', 4),
+                ('NordBank', 'Finance', 'Lille', 5),
+                ('RivieraHotels', 'Tourisme', 'Nice', 6);
+        </sql>
+    </changeSet>
+
+    <changeSet id="002k-seed-deals" author="codex">
+        <preConditions onFail="MARK_RAN" onError="MARK_RAN">
+            <tableExists tableName="deals"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM deals</sqlCheck>
+        </preConditions>
+        <sql>
+            INSERT INTO deals (customer_id, sales_rep_id, product_line, status, amount, closed_at) VALUES
+                (1, 1, 'Cloud', 'won', 42000, '2024-01-18'),
+                (2, 2, 'AgriTech', 'lost', 18000, '2024-01-20'),
+                (3, 3, 'eHealth', 'pipeline', 25000, '2024-02-05'),
+                (4, 4, 'POS', 'won', 36000, '2024-02-14'),
+                (8, 2, 'Data', 'won', 28000, '2024-02-22'),
+                (5, 5, 'SmartCity', 'pipeline', 22000, '2024-03-03'),
+                (6, 6, 'Fleet', 'won', 19500, '2024-03-12'),
+                (1, 1, 'Cloud', 'won', 38000, '2024-03-25'),
+                (10, 4, 'Infrastructure', 'lost', 16000, '2024-03-08'),
+                (2, 2, 'AgriTech', 'won', 24000, '2024-04-02'),
+                (3, 3, 'eHealth', 'won', 33000, '2024-04-21'),
+                (11, 5, 'Core Banking', 'pipeline', 28000, '2024-04-30'),
+                (12, 6, 'Hospitality', 'won', 27000, '2024-05-07'),
+                (7, 1, 'Cloud', 'won', 45000, '2024-05-18'),
+                (4, 4, 'POS', 'pipeline', 26000, '2024-05-28'),
+                (8, 2, 'Data', 'won', 31000, '2024-06-12'),
+                (9, 3, 'eHealth', 'won', 29000, '2024-06-20'),
+                (5, 5, 'SmartCity', 'lost', 14000, '2024-06-04'),
+                (6, 6, 'Fleet', 'pipeline', 23000, '2024-07-09'),
+                (10, 4, 'Infrastructure', 'won', 35000, '2024-07-17'),
+                (1, 1, 'Cloud', 'lost', 20000, '2024-07-25'),
+                (2, 2, 'AgriTech', 'pipeline', 27000, '2024-08-08'),
+                (3, 3, 'eHealth', 'won', 41000, '2024-08-22'),
+                (5, 5, 'SmartCity', 'won', 30000, '2024-09-05'),
+                (12, 6, 'Hospitality', 'lost', 15000, '2024-09-15'),
+                (11, 5, 'Core Banking', 'won', 26000, '2024-10-11'),
+                (7, 1, 'Cloud', 'pipeline', 38000, '2024-10-20'),
+                (8, 2, 'Data', 'won', 33000, '2024-11-07'),
+                (4, 4, 'POS', 'won', 30000, '2024-11-19'),
+                (1, 1, 'Cloud', 'won', 52000, '2024-12-04'),
+                (9, 3, 'eHealth', 'pipeline', 25000, '2024-12-15'),
+                (10, 4, 'Infrastructure', 'pipeline', 29000, '2025-01-10'),
+                (2, 2, 'AgriTech', 'won', 36000, '2025-01-23'),
+                (5, 5, 'SmartCity', 'won', 27000, '2025-01-29'),
+                (6, 6, 'Fleet', 'won', 24000, '2025-02-14'),
+                (3, 3, 'eHealth', 'pipeline', 28000, '2025-02-26'),
+                (4, 4, 'POS', 'won', 32000, '2025-02-05'),
+                (8, 2, 'Data', 'lost', 18000, '2025-02-17');
+        </sql>
+    </changeSet>
+
+    <changeSet id="002l-create-sales-dashboard-view" author="codex">
+        <preConditions onFail="HALT">
+            <tableExists tableName="deals"/>
+        </preConditions>
+        <createView
+            viewName="v_sales_dashboard"
+            replaceIfExists="true"
+            path="views/v_sales_dashboard.sql"
+            relativeToChangelogFile="true"/>
+    </changeSet>
+
+</databaseChangeLog>

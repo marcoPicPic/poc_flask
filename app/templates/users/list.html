@@ -1,0 +1,81 @@
+{% extends "layouts/base.html" %}
+
+{% block title %}Utilisateurs · Flask MVC POC{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="mb-0">Utilisateurs</h1>
+  <div>
+    <a class="btn btn-outline-secondary me-2" href="{{ url_for('users.export_users') }}"
+      >Exporter (CSV)</a
+    >
+    <a class="btn btn-primary" href="{{ url_for('users.create_user') }}"
+      >Créer un utilisateur</a
+    >
+  </div>
+</div>
+
+<form class="row g-3 align-items-end mb-4" method="get">
+  <div class="col-md-6">
+    {{ filter_form.query.label(class="form-label") }}
+    {{ filter_form.query(class="form-control", placeholder="Rechercher par email ou nom") }}
+</div>
+  <div class="col-md-3">
+    {{ filter_form.locale.label(class="form-label") }}
+    {{ filter_form.locale(class="form-select") }}
+  </div>
+  <div class="col-md-3">
+    {{ filter_form.submit(class="btn btn-outline-primary w-100") }}
+  </div>
+</form>
+
+<div class="table-responsive">
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>Email</th>
+        <th>Nom complet</th>
+        <th>Langue</th>
+        <th>Actif</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.email }}</td>
+        <td>{{ user.full_name }}</td>
+        <td>{{ user.locale | upper }}</td>
+        <td>
+          {% if user.active %}
+          <span class="badge text-bg-success">Actif</span>
+          {% else %}
+          <span class="badge text-bg-secondary">Inactif</span>
+          {% endif %}
+        </td>
+        <td class="text-end">
+          <a class="btn btn-sm btn-outline-primary" href="{{ url_for('users.edit_user', user_id=user.id) }}"
+            >Modifier</a
+          >
+          <form
+            class="d-inline"
+            method="post"
+            action="{{ url_for('users.delete_user', user_id=user.id) }}"
+            onsubmit="return confirm('Supprimer cet utilisateur ?');"
+          >
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <button class="btn btn-sm btn-outline-danger" type="submit">Supprimer</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="5" class="text-center py-4 text-muted">
+          Aucun utilisateur pour le moment.
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
